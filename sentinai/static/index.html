@@ -9,10 +9,7 @@
   <!-- Inter Font -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
-
-  <!-- Tailwind CSS CDN -->
-  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
 
   <!-- Leaflet CSS -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
@@ -21,6 +18,28 @@
   <link rel="stylesheet" href="/static/styles.css">
 </head>
 <body>
+
+  <!-- Global Top Navbar -->
+  <nav class="app-navbar">
+    <a href="/" class="nav-brand">
+      <span>◉ SentinAI</span>
+      <span class="brand-badge">Transit Safety</span>
+    </a>
+    <div class="nav-links">
+      <a href="/" class="nav-link active">
+        <span>🛡️</span>
+        <span>Passenger App</span>
+      </a>
+      <a href="/dashboard.html" class="nav-link">
+        <span>📊</span>
+        <span>Intelligence Dashboard</span>
+      </a>
+      <a href="/monitor.html" class="nav-link">
+        <span>🚨</span>
+        <span>Live Emergency Monitor</span>
+      </a>
+    </div>
+  </nav>
 
   <div id="app">
 
@@ -58,7 +77,7 @@
             <label>Vehicle / Booking Image</label>
             <div class="upload-area" id="uploadArea">
               <div class="upload-icon">📷</div>
-              <div class="upload-text">Tap to capture or upload</div>
+              <div class="upload-text">Tap to capture or upload plate/booking</div>
               <div id="uploadFilename" class="upload-filename"></div>
               <input type="file" id="fileInput" accept="image/*" capture="environment">
             </div>

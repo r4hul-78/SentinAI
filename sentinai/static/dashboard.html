@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SentinAI — Intelligence &amp; Extraction Dashboard</title>
+  <meta name="description" content="Real-time multi-modal transit intelligence, license plate OCR, and safety telemetry dashboard.">
+
+  <!-- Inter & JetBrains Mono Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
+
+  <!-- Custom Styles -->
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body style="overflow-y: auto; height: auto;">
+
+  <!-- Global Navigation Bar -->
+  <nav class="app-navbar">
+    <a href="/" class="nav-brand">
+      <span>◉ SentinAI</span>
+      <span class="brand-badge">Transit Intel</span>
+    </a>
+    <div class="nav-links">
+      <a href="/" class="nav-link">
+        <span>🛡️</span>
+        <span>Passenger App</span>
+      </a>
+      <a href="/dashboard.html" class="nav-link active">
+        <span>📊</span>
+        <span>Intelligence Dashboard</span>
+      </a>
+      <a href="/monitor.html" class="nav-link">
+        <span>🚨</span>
+        <span>Live Emergency Monitor</span>
+      </a>
+    </div>
+  </nav>
+
+  <!-- Dashboard Main Container -->
+  <div class="dashboard-container" style="margin-top: 54px;">
+
+    <!-- Dashboard Header -->
+    <header class="dashboard-header">
+      <div class="dashboard-title">
+        <h1>📊 Multi-Modal Extraction &amp; Safety Dashboard</h1>
+        <p>Real-time vehicle license plate OCR, driver identification, telemetry anomalies, and covert distress signals.</p>
+      </div>
+      <div class="dashboard-actions">
+        <button id="btnSeedDemo" class="btn-secondary" title="Load realistic sample extractions and incidents">
+          <span>⚡</span>
+          <span>Seed Demo Data</span>
+        </button>
+        <button id="btnRefreshData" class="btn-secondary">
+          <span id="refreshIcon">🔄</span>
+          <span>Refresh</span>
+        </button>
+        <a href="/" class="btn-primary" style="text-decoration:none;">
+          <span>+</span>
+          <span>New Ride Setup</span>
+        </a>
+      </div>
+    </header>
+
+    <!-- Metrics Cards Grid -->
+    <section class="metrics-grid">
+      <div class="metric-card accent-card">
+        <div class="metric-header">
+          <span class="metric-label">Monitored Rides</span>
+          <span class="metric-icon">🚗</span>
+        </div>
+        <div id="metricTotalRides" class="metric-value">0</div>
+        <div class="metric-sub">Total journeys registered</div>
+      </div>
+
+      <div class="metric-card success-card">
+        <div class="metric-header">
+          <span class="metric-label">Active En Route</span>
+          <span class="metric-icon">🟢</span>
+        </div>
+        <div id="metricActiveRides" class="metric-value" style="color: var(--success);">0</div>
+        <div class="metric-sub">Protected &amp; within corridor</div>
+      </div>
+
+      <div class="metric-card warning-card">
+        <div class="metric-header">
+          <span class="metric-label">Route Warnings</span>
+          <span class="metric-icon">⚠️</span>
+        </div>
+        <div id="metricWarnings" class="metric-value" style="color: var(--warning);">0</div>
+        <div class="metric-sub">>300m deviation / stoppage</div>
+      </div>
+
+      <div class="metric-card danger-card">
+        <div class="metric-header">
+          <span class="metric-label">Escalated SOS</span>
+          <span class="metric-icon">🚨</span>
+        </div>
+        <div id="metricEscalated" class="metric-value" style="color: var(--danger);">0</div>
+        <div class="metric-sub">Active emergency dossiers</div>
+      </div>
+
+      <div class="metric-card accent-card">
+        <div class="metric-header">
+          <span class="metric-label">AI OCR Confidence</span>
+          <span class="metric-icon">👁️</span>
+        </div>
+        <div id="metricAvgConfidence" class="metric-value" style="color: #60a5fa;">0%</div>
+        <div class="metric-sub">Gemini 2.5/3.6 Flash Multi-Modal</div>
+      </div>
+    </section>
+
+    <!-- Section Navigation Tabs -->
+    <div class="section-tabs">
+      <button class="section-tab active" data-tab="tab-sessions" id="tabBtnSessions">
+        <span>📋</span>
+        <span>Extracted Rides &amp; Telemetry</span>
+      </button>
+      <button class="section-tab" data-tab="tab-playground" id="tabBtnPlayground">
+        <span>🔍</span>
+        <span>Live Plate OCR Playground</span>
+      </button>
+      <button class="section-tab" data-tab="tab-distress" id="tabBtnDistress">
+        <span>🎙️</span>
+        <span>Voice Duress Classifier</span>
+      </button>
+    </div>
+
+    <!-- TAB 1: SESSIONS & EXTRACTIONS TABLE -->
+    <div id="tab-sessions" class="tab-pane">
+      <div class="table-card">
+        <div class="table-toolbar">
+          <div class="table-search">
+            <span class="search-icon">🔍</span>
+            <input type="text" id="searchInput" placeholder="Search by Plate, Driver, or State...">
+          </div>
+          <div class="filter-pills">
+            <button class="filter-pill active" data-filter="ALL">All</button>
+            <button class="filter-pill" data-filter="ACTIVE">Active</button>
+            <button class="filter-pill" data-filter="WARNING">Warnings</button>
+            <button class="filter-pill" data-filter="ESCALATED">Escalated</button>
+          </div>
+        </div>
+
+        <div class="extraction-table-wrapper">
+          <table class="extraction-table">
+            <thead>
+              <tr>
+                <th>Vehicle &amp; Image</th>
+                <th>License Plate (HSRP)</th>
+                <th>State / Region</th>
+                <th>AI Confidence</th>
+                <th>Status</th>
+                <th>Origin → Destination</th>
+                <th>Multi-Modal Flags</th>
+                <th style="text-align: right;">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="sessionsTableBody">
+              <tr>
+                <td colspan="8" style="text-align: center; padding: 40px; color: var(--text-muted);">
+                  Loading extracted rides...
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: STANDALONE AI VISION OCR PLAYGROUND -->
+    <div id="tab-playground" class="tab-pane hidden">
+      <div class="playground-grid">
+
+        <!-- Upload & Input Column -->
+        <div class="playground-card">
+          <h3>
+            <span>📷</span>
+            <span>Upload Number Plate / Booking Screen</span>
+          </h3>
+          <p style="font-size: 12px; color: var(--text-secondary);">
+            Upload any vehicle image, rear view, license plate photo, or cab app screenshot to test Gemini Multi-Modal Vision extraction.
+          </p>
+
+          <div class="dropzone-box" id="playgroundDropzone">
+            <div style="font-size: 32px; margin-bottom: 8px;">📤</div>
+            <div style="font-size: 13px; font-weight: 600; color: var(--text-primary);">Click or Drag Image Here</div>
+            <div style="font-size: 11px; color: var(--text-muted); margin-top: 4px;">Supports JPEG, PNG, WEBP</div>
+            <input type="file" id="playgroundFileInput" accept="image/*" style="position:absolute; inset:0; opacity:0; cursor:pointer;">
+          </div>
+
+          <!-- Sample Presets -->
+          <div>
+            <div style="font-size: 11px; font-weight: 600; text-transform: uppercase; color: var(--text-muted); margin-bottom: 8px;">
+              Or test with preset simulated images:
+            </div>
+            <div class="sample-preset-row">
+              <button class="sample-preset-chip" id="btnPresetCab">🚖 Delhi Cab Plate (DL 01 AB 4321)</button>
+              <button class="sample-preset-chip" id="btnPresetAuto">🛺 Bangalore Auto (KA 05 MN 9999)</button>
+              <button class="sample-preset-chip" id="btnPresetOla">📱 Rideshare Booking Screen</button>
+            </div>
+          </div>
+
+          <div id="previewContainer" class="hidden" style="margin-top: 10px;">
+            <div style="font-size: 11px; color: var(--text-muted); margin-bottom: 6px; text-transform: uppercase;">Image Preview:</div>
+            <img id="playgroundPreviewImg" src="" alt="Uploaded image" style="max-height: 180px; border-radius: var(--radius); border: 1px solid var(--border); object-fit: contain; background: #000;">
+          </div>
+
+          <button id="btnRunExtraction" class="btn-primary" disabled>
+            <span>✨</span>
+            <span>Extract Details with Gemini Vision</span>
+          </button>
+        </div>
+
+        <!-- Extraction Output Column -->
+        <div class="playground-card">
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <h3 style="margin: 0;">
+              <span>🤖</span>
+              <span>Extracted Details &amp; Analysis</span>
+            </h3>
+            <span id="playgroundStatusPill" class="tag-badge hidden">READY</span>
+          </div>
+
+          <div id="playgroundResultsBox" class="extraction-result-box">
+            <div style="text-align: center; margin: auto; color: var(--text-muted); font-size: 13px;">
+              Upload an image or select a preset to see real-time AI extraction.
+            </div>
+          </div>
+
+          <!-- Raw JSON Viewer -->
+          <div id="rawJsonSection" class="hidden">
+            <div style="font-size: 11px; font-weight: 600; text-transform: uppercase; color: var(--text-muted); margin-bottom: 6px;">
+              Raw Gemini JSON Output:
+            </div>
+            <pre id="rawJsonOutput" class="json-code-box">{}</pre>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- TAB 3: VOICE DURESS & THREAT CLASSIFIER -->
+    <div id="tab-distress" class="tab-pane hidden">
+      <div class="playground-grid">
+
+        <!-- Distress Input -->
+        <div class="playground-card">
+          <h3>
+            <span>🎙️</span>
+            <span>Test Covert Distress Transcript</span>
+          </h3>
+          <p style="font-size: 12px; color: var(--text-secondary);">
+            Simulate a passenger speaking naturally while covertly communicating distress or using a configured secret safe-word keyword.
+          </p>
+
+          <div class="form-group">
+            <label>Secret Duress Keyword (Safe-Word)</label>
+            <input type="text" id="testKeyword" value="Uncle Rajesh" placeholder='e.g. "Uncle Rajesh" or "Blue Umbrella"'>
+          </div>
+
+          <div class="form-group">
+            <label>Speech Transcript</label>
+            <textarea id="testTranscript" rows="4" placeholder="Enter passenger voice transcript... e.g. 'Yes I told Uncle Rajesh I will reach home shortly, why are you turning onto this deserted road?'"></textarea>
+          </div>
+
+          <!-- Transcript Quick Presets -->
+          <div>
+            <div style="font-size: 11px; font-weight: 600; text-transform: uppercase; color: var(--text-muted); margin-bottom: 8px;">
+              Try sample voice scenarios:
+            </div>
+            <div class="sample-preset-row">
+              <button class="sample-preset-chip" id="presetSafeSpeech">🟢 Normal Safe Conversation</button>
+              <button class="sample-preset-chip" id="presetCovertKeyword">🔴 Covert Safe-Word ("Uncle Rajesh")</button>
+              <button class="sample-preset-chip" id="presetDirectThreat">⚠️ Coercion &amp; Aggression</button>
+            </div>
+          </div>
+
+          <button id="btnAnalyzeVoice" class="btn-primary">
+            <span>🧠</span>
+            <span>Analyze Safety Risk with Gemini</span>
+          </button>
+        </div>
+
+        <!-- Distress Output -->
+        <div class="playground-card">
+          <h3>
+            <span>🛡️</span>
+            <span>Distress Classification Report</span>
+          </h3>
+
+          <div id="distressResultBox" class="extraction-result-box">
+            <div style="text-align: center; margin: auto; color: var(--text-muted); font-size: 13px;">
+              Enter a transcript and click Analyze to test AI threat classification.
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Deep Dive Session Modal -->
+  <div id="sessionModal" class="modal-overlay">
+    <div class="deep-dive-modal fade-in">
+      <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20px; border-bottom: 1px solid var(--border); padding-bottom: 16px;">
+        <div>
+          <h2 style="font-size: 18px; font-weight: 700; display: flex; align-items: center; gap: 8px;">
+            <span>🔍</span>
+            <span>Ride Intelligence Deep-Dive</span>
+          </h2>
+          <div id="modalSessionId" style="font-size: 11px; color: var(--text-muted); font-family: 'JetBrains Mono', monospace; margin-top: 2px;"></div>
+        </div>
+        <button id="btnCloseModal" class="btn-secondary" style="padding: 4px 10px; font-size: 14px;">✕</button>
+      </div>
+
+      <div id="modalContent" style="display: flex; flex-direction: column; gap: 18px;">
+        <!-- Injected via JavaScript -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Image Zoom Modal -->
+  <div id="imageZoomModal" class="modal-overlay" onclick="this.classList.remove('visible')">
+    <div style="max-width: 90vw; max-height: 90vh; text-align: center;">
+      <img id="zoomedImage" src="" alt="Enlarged view" style="max-width: 100%; max-height: 85vh; border-radius: var(--radius); border: 2px solid var(--border); box-shadow: 0 20px 50px rgba(0,0,0,0.8);">
+      <div style="margin-top: 10px; font-size: 12px; color: var(--text-secondary);">Click anywhere to close</div>
+    </div>
+  </div>
+
+  <!-- Dashboard JavaScript -->
+  <script src="/static/dashboard.js"></script>
+
+</body>
+</html>

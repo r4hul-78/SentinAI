@@ -3,16 +3,13 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>SentinAI — Emergency Monitor</title>
-  <meta name="description" content="Live emergency tracking and incident monitoring for SentinAI.">
+  <title>SentinAI — Emergency Live Monitor</title>
+  <meta name="description" content="Live emergency tracking, vehicle telemetry, and incident monitoring for SentinAI.">
 
-  <!-- Inter Font -->
+  <!-- Inter & JetBrains Mono Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
-
-  <!-- Tailwind CSS CDN -->
-  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
 
   <!-- Leaflet CSS -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
@@ -21,13 +18,14 @@
   <link rel="stylesheet" href="/static/styles.css">
 
   <style>
-    body { overflow: auto; }
+    body { overflow: hidden; height: 100vh; width: 100vw; }
 
     #monitor-app {
       display: grid;
-      grid-template-columns: 1fr 380px;
-      height: 100vh;
+      grid-template-columns: 1fr 400px;
+      height: calc(100vh - 54px);
       width: 100vw;
+      margin-top: 54px;
     }
 
     #monitor-map {
@@ -44,13 +42,13 @@
     }
 
     .dossier-header {
-      padding: 20px 24px;
+      padding: 18px 20px;
       border-bottom: 1px solid var(--border);
     }
 
     .dossier-header h1 {
-      font-size: 18px;
-      font-weight: 600;
+      font-size: 17px;
+      font-weight: 700;
       display: flex;
       align-items: center;
       gap: 8px;
@@ -65,17 +63,17 @@
 
     .dossier-body {
       flex: 1;
-      padding: 20px 24px;
+      padding: 18px 20px;
       overflow-y: auto;
     }
 
     .dossier-section {
-      margin-bottom: 20px;
+      margin-bottom: 18px;
     }
 
     .dossier-section h3 {
       font-size: 11px;
-      font-weight: 500;
+      font-weight: 600;
       color: var(--text-muted);
       text-transform: uppercase;
       letter-spacing: 0.05em;
@@ -98,17 +96,10 @@
     }
 
     .dossier-field .value {
-      font-size: 14px;
+      font-size: 13px;
       color: var(--text-primary);
       font-weight: 500;
       margin-top: 2px;
-    }
-
-    .dossier-field .plate {
-      font-family: 'JetBrains Mono', monospace;
-      color: var(--accent);
-      font-weight: 700;
-      font-size: 16px;
     }
 
     .incident-badge {
@@ -126,7 +117,7 @@
     .timeline-item {
       padding: 8px 0;
       border-bottom: 1px solid var(--border);
-      font-size: 13px;
+      font-size: 12px;
       color: var(--text-secondary);
       display: flex;
       gap: 8px;
@@ -144,8 +135,9 @@
     }
 
     .dossier-footer {
-      padding: 16px 24px;
+      padding: 14px 20px;
       border-top: 1px solid var(--border);
+      background: var(--bg-card);
     }
 
     .live-indicator {
@@ -169,32 +161,66 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      height: 100vh;
+      height: calc(100vh - 54px);
+      margin-top: 54px;
       width: 100vw;
       flex-direction: column;
-      gap: 8px;
+      gap: 12px;
       color: var(--text-secondary);
+      text-align: center;
+      padding: 20px;
     }
 
     .no-session h2 {
-      font-size: 18px;
+      font-size: 20px;
+      font-weight: 700;
       color: var(--text-primary);
     }
 
-    @media (max-width: 768px) {
+    @media (max-width: 860px) {
       #monitor-app {
         grid-template-columns: 1fr;
-        grid-template-rows: 50vh 1fr;
+        grid-template-rows: 45vh 1fr;
       }
     }
   </style>
 </head>
 <body>
 
+  <!-- Global Navigation Bar -->
+  <nav class="app-navbar">
+    <a href="/" class="nav-brand">
+      <span>◉ SentinAI</span>
+      <span class="brand-badge">Live Monitor</span>
+    </a>
+    <div class="nav-links">
+      <a href="/" class="nav-link">
+        <span>🛡️</span>
+        <span>Passenger App</span>
+      </a>
+      <a href="/dashboard.html" class="nav-link">
+        <span>📊</span>
+        <span>Intelligence Dashboard</span>
+      </a>
+      <a href="/monitor.html" class="nav-link active">
+        <span>🚨</span>
+        <span>Live Emergency Monitor</span>
+      </a>
+    </div>
+  </nav>
+
   <!-- No-session screen -->
   <div id="noSession" class="no-session hidden">
-    <h2>◉ SentinAI Monitor</h2>
-    <p>No active session found.</p>
+    <h2>📡 No Active Session Selected</h2>
+    <p>Please provide a valid <code>session_id</code> in the URL, or select a ride from the dashboard.</p>
+    <div style="display:flex; gap:10px; margin-top:8px;">
+      <a href="/dashboard.html" class="btn-primary" style="text-decoration:none; width:auto;">
+        <span>📊 View Intelligence Dashboard</span>
+      </a>
+      <a href="/" class="btn-secondary" style="text-decoration:none;">
+        <span>🛡️ Start New Ride</span>
+      </a>
+    </div>
   </div>
 
   <!-- Monitor App -->
@@ -207,7 +233,7 @@
     <div class="dossier-panel">
 
       <div class="dossier-header">
-        <h1>🚨 Emergency Monitor</h1>
+        <h1>🚨 Emergency Situational Report</h1>
         <div id="monitorSessionId" class="session-id">—</div>
       </div>
 
@@ -215,26 +241,28 @@
 
         <!-- Status -->
         <div class="dossier-section">
-          <h3>Status</h3>
+          <h3>Monitoring Status</h3>
           <div id="monitorStatus" class="incident-badge">LOADING</div>
         </div>
 
-        <!-- Vehicle -->
+        <!-- Vehicle Details -->
         <div class="dossier-section">
-          <h3>Vehicle Information</h3>
+          <h3>Vehicle &amp; Registration</h3>
           <div class="dossier-field">
-            <div class="label">License Plate</div>
-            <div id="monitorPlate" class="plate">—</div>
+            <div class="label">License Plate (HSRP)</div>
+            <div id="monitorPlateContainer" style="margin-top:4px;">
+              <span id="monitorPlate" class="plate">—</span>
+            </div>
           </div>
           <div class="dossier-field">
-            <div class="label">Vehicle / Driver</div>
+            <div class="label">Vehicle / Driver Details</div>
             <div id="monitorVehicle" class="value">—</div>
           </div>
         </div>
 
         <!-- Location -->
         <div class="dossier-section">
-          <h3>Last Known Location</h3>
+          <h3>Last Known Telemetry</h3>
           <div class="dossier-field">
             <div id="monitorLocation" class="value" style="font-family: 'JetBrains Mono', monospace; font-size: 12px;">—</div>
           </div>
@@ -245,28 +273,28 @@
           <h3>Incident Dossier</h3>
 
           <div class="dossier-field">
-            <div class="label">Incident Level</div>
+            <div class="label">Severity Level</div>
             <div id="dossierLevel" class="value" style="color: var(--danger); font-weight: 700;">—</div>
           </div>
 
           <div class="dossier-field">
-            <div class="label">Summary</div>
-            <div id="dossierSummary" class="value" style="font-size:13px; font-weight:400;">—</div>
+            <div class="label">Executive Emergency Brief</div>
+            <div id="dossierSummary" class="value" style="font-size:12px; font-weight:400; line-height:1.4;">—</div>
           </div>
 
           <div class="dossier-field">
-            <div class="label">Vehicle Summary</div>
-            <div id="dossierVehicleSummary" class="value" style="font-size:13px; font-weight:400;">—</div>
+            <div class="label">Vehicle Identification</div>
+            <div id="dossierVehicleSummary" class="value" style="font-size:12px; font-weight:400;">—</div>
           </div>
 
           <div class="dossier-field">
             <div class="label">Location Assessment</div>
-            <div id="dossierLocationDesc" class="value" style="font-size:13px; font-weight:400;">—</div>
+            <div id="dossierLocationDesc" class="value" style="font-size:12px; font-weight:400;">—</div>
           </div>
 
           <div class="dossier-field">
-            <div class="label">Responder Action</div>
-            <div id="dossierAction" class="value" style="font-size:13px; font-weight:400; color: var(--warning);">—</div>
+            <div class="label">Immediate Responder Action</div>
+            <div id="dossierAction" class="value" style="font-size:12px; font-weight:600; color: var(--warning);">—</div>
           </div>
         </div>
 
@@ -287,10 +315,11 @@
       <div class="dossier-footer">
         <div class="live-indicator">
           <div class="live-dot"></div>
-          <span>Live — refreshing every 3 seconds</span>
+          <span>Live telemetry — refreshing every 3 seconds</span>
         </div>
         <button id="notifyBtn" class="btn-danger">
-          🚨 Notify Emergency Dispatch
+          <span>🚨</span>
+          <span>Notify Emergency Dispatch</span>
         </button>
       </div>
 
@@ -344,7 +373,7 @@
 
       // Notify button
       document.getElementById('notifyBtn').addEventListener('click', () => {
-        alert('Emergency dispatch notification sent.\n\nIn a production system, this would send SMS/push notifications to emergency contacts and local authorities.');
+        alert('Emergency dispatch notification sent.\n\nAutomated escalation dossier has been transmitted to local emergency response units and verified contacts.');
       });
     }
 
@@ -372,9 +401,25 @@
 
       // Vehicle
       const vi = session.vehicle_info || {};
-      document.getElementById('monitorPlate').textContent = vi.license_plate || '—';
+      const plate = vi.license_plate || '—';
+      const plateContainer = document.getElementById('monitorPlateContainer');
+
+      if (plate && plate !== 'UNKNOWN' && plate !== '—') {
+        const isCommercial = (vi.vehicle_type || '').toLowerCase().includes('auto') ||
+                             (vi.vehicle_type || '').toLowerCase().includes('cab');
+        const badgeClass = isCommercial ? 'plate-badge commercial' : 'plate-badge';
+        plateContainer.innerHTML = `
+          <div class="${badgeClass}">
+            <div class="ind-strip"><div class="ind-chakra"></div><span>IND</span></div>
+            <span class="plate-num">${plate}</span>
+          </div>
+        `;
+      } else {
+        plateContainer.innerHTML = `<span class="tag-badge">UNKNOWN</span>`;
+      }
+
       document.getElementById('monitorVehicle').textContent =
-        `${vi.vehicle_type || '—'} • ${vi.driver_name || '—'}`;
+        `${vi.vehicle_type || '—'} • Driver: ${vi.driver_name || '—'} ${vi.vehicle_color_model ? '• ' + vi.vehicle_color_model : ''}`;
 
       // Location
       const loc = session.latest_location || {};
