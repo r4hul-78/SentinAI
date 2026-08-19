@@ -302,9 +302,10 @@ function openSessionModal(sessionId) {
     <!-- Security & Telemetry -->
     <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px;">
       <div style="background:var(--surface); padding:12px 14px; border-radius:var(--radius); border:1px solid var(--border);">
-        <div style="font-size:10px; color:var(--text-muted); text-transform:uppercase;">Duress Configuration</div>
+        <div style="font-size:10px; color:var(--text-muted); text-transform:uppercase;">Dual-PIN Security Configuration</div>
         <div style="font-size:12px; color:var(--text-primary); margin-top:4px;">
-          PIN: <code>••••</code> (Stealth Active)<br>
+          Safe PIN: <code>••••</code> (Verifies Safety)<br>
+          Duress PIN: <code>••••</code> (Covert Silent SOS)<br>
           Safe-Word: <b>${escapeHtml(session.duress_keyword || 'None')}</b>
         </div>
       </div>

@@ -110,10 +110,17 @@
             </div>
           </div>
 
-          <!-- Duress Config -->
+          <!-- Dual PIN Security Configuration -->
           <div class="form-group">
-            <label>Duress PIN</label>
-            <input type="password" id="duressPin" value="9999" placeholder="Enter duress PIN">
+            <label>Safe PIN (Confirms Safety)</label>
+            <input type="password" id="safePin" value="1234" placeholder="e.g. 1234" autocomplete="off" required>
+            <div style="font-size: 10px; color: var(--text-muted); margin-top: 2px;">Enter this PIN during check-in to confirm you are safe.</div>
+          </div>
+
+          <div class="form-group">
+            <label>Distress / Duress PIN (Covert SOS)</label>
+            <input type="password" id="duressPin" value="9999" placeholder="e.g. 9999" autocomplete="off" required>
+            <div style="font-size: 10px; color: var(--text-muted); margin-top: 2px;">Enter this PIN if coerced by driver to secretly trigger emergency SOS.</div>
           </div>
 
           <div class="form-group">
@@ -153,16 +160,21 @@
     <!-- ======== Duress Verification Modal ======== -->
     <div id="duressModal" class="modal-overlay">
       <div class="modal fade-in">
-        <h3>Confirm your status</h3>
-        <p>Enter your PIN to verify safety</p>
-        <input type="password" id="modalPin" placeholder="Enter PIN" autocomplete="off">
-        <textarea id="modalTranscript" placeholder="Or describe your situation (optional)" rows="2"
+        <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;">
+          <span style="font-size:18px;">🛡️</span>
+          <h3 style="margin:0;">Safety Check-In Required</h3>
+        </div>
+        <p style="font-size:12px; color:var(--text-secondary); margin-bottom:12px;">
+          Enter your <b>Safe PIN</b> to confirm safety, or your <b>Distress PIN</b> to covertly dispatch emergency SOS.
+        </p>
+        <input type="password" id="modalPin" placeholder="Enter Safe PIN or Distress PIN" autocomplete="off">
+        <textarea id="modalTranscript" placeholder="Or describe your situation (optional voice/text check)" rows="2"
           style="width:100%; padding:10px 12px; background:var(--surface); border:1px solid var(--border);
           border-radius:var(--radius); color:var(--text-primary); font-size:13px; font-family:inherit;
           resize:none; outline:none; margin-bottom:12px;"></textarea>
         <div class="modal-actions">
-          <button class="btn-cancel" id="modalCancel">I'm Safe</button>
-          <button class="btn-confirm" id="modalSubmit">Verify</button>
+          <button class="btn-cancel" id="modalCancel">Cancel</button>
+          <button class="btn-confirm" id="modalSubmit">Verify Status</button>
         </div>
       </div>
     </div>

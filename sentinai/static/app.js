@@ -421,13 +421,19 @@ function hideDuressModal() {
 }
 
 async function submitDuressVerification() {
-  const pin = document.getElementById('modalPin').value.trim();
+  const pinInput = document.getElementById('modalPin');
+  const pin = pinInput.value.trim();
   const transcript = document.getElementById('modalTranscript').value.trim();
 
   if (!pin && !transcript) {
-    showToast('Enter PIN or describe your situation', 'warning');
+    showToast('Please enter your PIN (Safe PIN or Distress PIN)', 'warning');
+    pinInput.focus();
     return;
   }
+
+  const submitBtn = document.getElementById('modalSubmit');
+  submitBtn.disabled = true;
+  submitBtn.innerHTML = '<span class="spinner"></span> Verifying...';
 
   try {
     const resp = await fetch('/api/ride/verify-duress', {
@@ -441,22 +447,41 @@ async function submitDuressVerification() {
     });
 
     const data = await resp.json();
-    hideDuressModal();
 
     if (data.trigger_sos) {
-      setStatus('ESCALATED', 'DISTRESS CONFIRMED — Escalating');
-      showToast('Distress confirmed — triggering SOS', 'error');
-      triggerEscalation('Duress verification: ' + data.distress_level);
+      // Coercion / Duress PIN matched or voice emergency detected
+      hideDuressModal();
+      setStatus('ESCALATED', 'EMERGENCY SOS DISPATCHED');
+      showToast('Distress PIN verified — Silent SOS Dispatched', 'error');
+      triggerEscalation('Distress PIN verified: ' + (data.distress_level || 'CRITICAL'));
+    } else if (data.safe && data.pin_status === 'SAFE_CONFIRMED') {
+      // Safe PIN verified
+      hideDuressModal();
+      setStatus('ACTIVE', 'Protected & En Route');
+      state.anomalyShown = false;
+      showToast('Safe PIN verified: You are confirmed safe 🟢', 'success');
+    } else if (data.pin_status === 'INVALID_PIN') {
+      // Incorrect PIN entered
+      showToast('❌ Incorrect PIN. Enter valid Safe PIN or Distress PIN.', 'error');
+      pinInput.value = '';
+      pinInput.focus();
+      pinInput.style.borderColor = 'var(--danger)';
+      setTimeout(() => { pinInput.style.borderColor = 'var(--border)'; }, 1500);
     } else if (!data.safe) {
+      hideDuressModal();
       setStatus('WARNING', 'Status: Under Review');
       showToast('Safety concern noted — monitoring closely', 'warning');
     } else {
+      hideDuressModal();
       setStatus('ACTIVE', 'Protected & En Route');
       showToast('Status confirmed — you are safe');
       state.anomalyShown = false;
     }
   } catch {
     showToast('Verification failed', 'error');
+  } finally {
+    submitBtn.disabled = false;
+    submitBtn.textContent = 'Verify Status';
   }
 }
 
@@ -630,6 +655,7 @@ document.addEventListener('DOMContentLoaded', () => {
     formData.append('dest_lat', document.getElementById('destLat').value);
     formData.append('dest_lng', document.getElementById('destLng').value);
     formData.append('emergency_contacts', document.getElementById('emergencyContacts').value);
+    formData.append('safe_pin', document.getElementById('safePin').value || '1234');
     formData.append('duress_pin', document.getElementById('duressPin').value || '9999');
 
     const keyword = document.getElementById('duressKeyword').value;
@@ -663,9 +689,7 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('modalSubmit').addEventListener('click', submitDuressVerification);
   document.getElementById('modalCancel').addEventListener('click', () => {
     hideDuressModal();
-    setStatus('ACTIVE', 'Protected & En Route');
-    state.anomalyShown = false;
-    showToast('Status confirmed — you are safe');
+    showToast('Check-in dismissed. Route monitoring active.', 'warning');
   });
 
   // Enter key in modal PIN field

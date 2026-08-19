@@ -94,6 +94,7 @@ async def register_ride(
     dest_lat: float = Form(...),
     dest_lng: float = Form(...),
     emergency_contacts: str = Form(""),
+    safe_pin: str = Form("1234"),
     duress_pin: str = Form("9999"),
     duress_keyword: Optional[str] = Form(None),
 ):
@@ -121,6 +122,7 @@ async def register_ride(
         "origin": {"lat": origin_lat, "lng": origin_lng},
         "destination": {"lat": dest_lat, "lng": dest_lng},
         "emergency_contacts": emergency_contacts,
+        "safe_pin": safe_pin,
         "duress_pin": duress_pin,
         "duress_keyword": duress_keyword,
         "latest_location": {"lat": origin_lat, "lng": origin_lng},
@@ -242,19 +244,39 @@ async def verify_duress(payload: DuressPayload):
     if not session:
         raise HTTPException(status_code=404, detail="Session not found")
 
-    pin_match = False
+    safe_pin = session.get("safe_pin", "1234")
+    duress_pin = session.get("duress_pin", "9999")
+    entered_pin = payload.entered_pin
+
+    pin_status = None
     distress_level = "LOW"
     trigger_sos = False
-    safe = True
+    safe = False
 
-    # PIN check — matching the duress PIN is a stealth distress flag
-    if payload.entered_pin and payload.entered_pin == session.get("duress_pin"):
-        pin_match = True
-        distress_level = "CRITICAL"
-        trigger_sos = True
-        safe = False
+    # 1. Dual-PIN Security Verification
+    if entered_pin is not None and entered_pin != "":
+        if entered_pin == duress_pin:
+            # Under coercion: Distress PIN acts as stealth emergency SOS
+            pin_status = "DURESS_MATCH"
+            safe = False
+            distress_level = "CRITICAL"
+            trigger_sos = True
+        elif entered_pin == safe_pin:
+            # Genuine passenger confirmation: Safe PIN verifies safety
+            pin_status = "SAFE_CONFIRMED"
+            safe = True
+            distress_level = "LOW"
+            trigger_sos = False
+        else:
+            # Incorrect PIN entered
+            pin_status = "INVALID_PIN"
+            safe = False
+            distress_level = "MEDIUM"
+            trigger_sos = False
+    else:
+        pin_status = "NO_PIN_PROVIDED"
 
-    # Transcript analysis via Gemini
+    # 2. Multi-modal Voice Transcript Analysis via Gemini
     ai_result = None
     if payload.voice_transcript:
         duress_keyword = session.get("duress_keyword")
@@ -281,22 +303,30 @@ async def verify_duress(payload: DuressPayload):
                 distress_level = "MEDIUM"
             else:
                 distress_level = "LOW"
+        elif pin_status == "NO_PIN_PROVIDED":
+            # If no PIN check was requested and voice is clean
+            safe = True
 
-    # PIN match always overrides to CRITICAL
-    if pin_match:
+    # 3. Distress PIN match always overrides to CRITICAL SOS
+    if pin_status == "DURESS_MATCH":
         distress_level = "CRITICAL"
         trigger_sos = True
         safe = False
 
-    # Update session
+    # 4. Update session status
     if trigger_sos:
         with sessions_lock:
             session["status"] = "WARNING"
+    elif safe and pin_status == "SAFE_CONFIRMED":
+        with sessions_lock:
+            if session["status"] == "WARNING":
+                session["status"] = "ACTIVE"
 
     return {
         "safe": safe,
         "distress_level": distress_level,
         "trigger_sos": trigger_sos,
+        "pin_status": pin_status,
     }
 
 
