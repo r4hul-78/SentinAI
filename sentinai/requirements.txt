@@ -1,0 +1,7 @@
+fastapi
+uvicorn
+google-genai
+pydantic
+requests
+python-dotenv
+python-multipart

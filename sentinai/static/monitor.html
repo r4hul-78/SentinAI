@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SentinAI — Emergency Monitor</title>
+  <meta name="description" content="Live emergency tracking and incident monitoring for SentinAI.">
+
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+  <!-- Custom Styles -->
+  <link rel="stylesheet" href="/static/styles.css">
+
+  <style>
+    body { overflow: auto; }
+
+    #monitor-app {
+      display: grid;
+      grid-template-columns: 1fr 380px;
+      height: 100vh;
+      width: 100vw;
+    }
+
+    #monitor-map {
+      width: 100%;
+      height: 100%;
+    }
+
+    .dossier-panel {
+      background: var(--bg-secondary);
+      border-left: 1px solid var(--border);
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .dossier-header {
+      padding: 20px 24px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .dossier-header h1 {
+      font-size: 18px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .dossier-header .session-id {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-family: 'JetBrains Mono', monospace;
+      margin-top: 4px;
+    }
+
+    .dossier-body {
+      flex: 1;
+      padding: 20px 24px;
+      overflow-y: auto;
+    }
+
+    .dossier-section {
+      margin-bottom: 20px;
+    }
+
+    .dossier-section h3 {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 8px;
+    }
+
+    .dossier-field {
+      padding: 10px 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      margin-bottom: 8px;
+    }
+
+    .dossier-field .label {
+      font-size: 10px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .dossier-field .value {
+      font-size: 14px;
+      color: var(--text-primary);
+      font-weight: 500;
+      margin-top: 2px;
+    }
+
+    .dossier-field .plate {
+      font-family: 'JetBrains Mono', monospace;
+      color: var(--accent);
+      font-weight: 700;
+      font-size: 16px;
+    }
+
+    .incident-badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      background: var(--danger-glow);
+      color: var(--danger);
+      border: 1px solid rgba(239, 68, 68, 0.3);
+    }
+
+    .timeline-item {
+      padding: 8px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+      color: var(--text-secondary);
+      display: flex;
+      gap: 8px;
+    }
+
+    .timeline-item:last-child {
+      border-bottom: none;
+    }
+
+    .timeline-time {
+      color: var(--text-muted);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      min-width: 50px;
+    }
+
+    .dossier-footer {
+      padding: 16px 24px;
+      border-top: 1px solid var(--border);
+    }
+
+    .live-indicator {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+
+    .live-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--danger);
+      animation: pulse-dot-danger 0.8s ease-in-out infinite;
+    }
+
+    .no-session {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      width: 100vw;
+      flex-direction: column;
+      gap: 8px;
+      color: var(--text-secondary);
+    }
+
+    .no-session h2 {
+      font-size: 18px;
+      color: var(--text-primary);
+    }
+
+    @media (max-width: 768px) {
+      #monitor-app {
+        grid-template-columns: 1fr;
+        grid-template-rows: 50vh 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- No-session screen -->
+  <div id="noSession" class="no-session hidden">
+    <h2>◉ SentinAI Monitor</h2>
+    <p>No active session found.</p>
+  </div>
+
+  <!-- Monitor App -->
+  <div id="monitor-app" class="hidden">
+
+    <!-- Map -->
+    <div id="monitor-map"></div>
+
+    <!-- Dossier Panel -->
+    <div class="dossier-panel">
+
+      <div class="dossier-header">
+        <h1>🚨 Emergency Monitor</h1>
+        <div id="monitorSessionId" class="session-id">—</div>
+      </div>
+
+      <div class="dossier-body">
+
+        <!-- Status -->
+        <div class="dossier-section">
+          <h3>Status</h3>
+          <div id="monitorStatus" class="incident-badge">LOADING</div>
+        </div>
+
+        <!-- Vehicle -->
+        <div class="dossier-section">
+          <h3>Vehicle Information</h3>
+          <div class="dossier-field">
+            <div class="label">License Plate</div>
+            <div id="monitorPlate" class="plate">—</div>
+          </div>
+          <div class="dossier-field">
+            <div class="label">Vehicle / Driver</div>
+            <div id="monitorVehicle" class="value">—</div>
+          </div>
+        </div>
+
+        <!-- Location -->
+        <div class="dossier-section">
+          <h3>Last Known Location</h3>
+          <div class="dossier-field">
+            <div id="monitorLocation" class="value" style="font-family: 'JetBrains Mono', monospace; font-size: 12px;">—</div>
+          </div>
+        </div>
+
+        <!-- Dossier (AI-generated) -->
+        <div id="dossierSection" class="dossier-section hidden">
+          <h3>Incident Dossier</h3>
+
+          <div class="dossier-field">
+            <div class="label">Incident Level</div>
+            <div id="dossierLevel" class="value" style="color: var(--danger); font-weight: 700;">—</div>
+          </div>
+
+          <div class="dossier-field">
+            <div class="label">Summary</div>
+            <div id="dossierSummary" class="value" style="font-size:13px; font-weight:400;">—</div>
+          </div>
+
+          <div class="dossier-field">
+            <div class="label">Vehicle Summary</div>
+            <div id="dossierVehicleSummary" class="value" style="font-size:13px; font-weight:400;">—</div>
+          </div>
+
+          <div class="dossier-field">
+            <div class="label">Location Assessment</div>
+            <div id="dossierLocationDesc" class="value" style="font-size:13px; font-weight:400;">—</div>
+          </div>
+
+          <div class="dossier-field">
+            <div class="label">Responder Action</div>
+            <div id="dossierAction" class="value" style="font-size:13px; font-weight:400; color: var(--warning);">—</div>
+          </div>
+        </div>
+
+        <!-- Timeline -->
+        <div id="timelineSection" class="dossier-section hidden">
+          <h3>Event Timeline</h3>
+          <div id="timelineList"></div>
+        </div>
+
+        <!-- Anomalies -->
+        <div id="anomalySection" class="dossier-section hidden">
+          <h3>Detected Anomalies</h3>
+          <div id="anomalyList"></div>
+        </div>
+
+      </div>
+
+      <div class="dossier-footer">
+        <div class="live-indicator">
+          <div class="live-dot"></div>
+          <span>Live — refreshing every 3 seconds</span>
+        </div>
+        <button id="notifyBtn" class="btn-danger">
+          🚨 Notify Emergency Dispatch
+        </button>
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- Leaflet JS -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <script>
+    // -----------------------------------------------------------------------
+    // Monitor Page Logic
+    // -----------------------------------------------------------------------
+
+    const params = new URLSearchParams(window.location.search);
+    const sessionId = params.get('session_id');
+
+    let map = null;
+    let plannedRoute = null;
+    let actualTrajectory = null;
+    let currentMarker = null;
+    let breadcrumbMarkers = [];
+    let anomalyMarkers = [];
+    let pollInterval = null;
+    let isFirstLoad = true;
+
+    if (!sessionId) {
+      document.getElementById('noSession').classList.remove('hidden');
+    } else {
+      document.getElementById('monitor-app').classList.remove('hidden');
+      initMonitor();
+    }
+
+    function initMonitor() {
+      map = L.map('monitor-map', {
+        center: [13.0827, 80.2707],
+        zoom: 13,
+      });
+
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '© OpenStreetMap',
+        maxZoom: 19,
+      }).addTo(map);
+
+      document.getElementById('monitorSessionId').textContent = sessionId;
+
+      // Start polling
+      fetchSession();
+      pollInterval = setInterval(fetchSession, 3000);
+
+      // Notify button
+      document.getElementById('notifyBtn').addEventListener('click', () => {
+        alert('Emergency dispatch notification sent.\n\nIn a production system, this would send SMS/push notifications to emergency contacts and local authorities.');
+      });
+    }
+
+    async function fetchSession() {
+      try {
+        const resp = await fetch(`/api/ride/session/${sessionId}`);
+        if (!resp.ok) throw new Error('Session not found');
+        const session = await resp.json();
+        updateMonitor(session);
+      } catch (err) {
+        console.error('Poll error:', err);
+      }
+    }
+
+    function updateMonitor(session) {
+      // Status
+      const statusEl = document.getElementById('monitorStatus');
+      statusEl.textContent = session.status;
+      statusEl.style.background = session.status === 'ESCALATED'
+        ? 'var(--danger-glow)' : session.status === 'WARNING'
+        ? 'var(--warning-glow)' : 'var(--success-glow)';
+      statusEl.style.color = session.status === 'ESCALATED'
+        ? 'var(--danger)' : session.status === 'WARNING'
+        ? 'var(--warning)' : 'var(--success)';
+
+      // Vehicle
+      const vi = session.vehicle_info || {};
+      document.getElementById('monitorPlate').textContent = vi.license_plate || '—';
+      document.getElementById('monitorVehicle').textContent =
+        `${vi.vehicle_type || '—'} • ${vi.driver_name || '—'}`;
+
+      // Location
+      const loc = session.latest_location || {};
+      document.getElementById('monitorLocation').textContent =
+        `${(loc.lat || 0).toFixed(6)}, ${(loc.lng || 0).toFixed(6)}`;
+
+      // Planned route
+      const waypoints = session.route_waypoints || [];
+      if (waypoints.length > 0 && !plannedRoute) {
+        plannedRoute = L.polyline(waypoints, {
+          color: '#3b82f6',
+          weight: 3,
+          opacity: 0.5,
+          dashArray: '8 6',
+        }).addTo(map);
+      }
+
+      // Actual trajectory
+      const trajectory = session.trajectory || [];
+      if (trajectory.length > 0) {
+        if (actualTrajectory) map.removeLayer(actualTrajectory);
+        actualTrajectory = L.polyline(trajectory, {
+          color: '#ef4444',
+          weight: 3,
+          opacity: 0.9,
+        }).addTo(map);
+
+        // Breadcrumbs (every 5th point)
+        breadcrumbMarkers.forEach(m => map.removeLayer(m));
+        breadcrumbMarkers = [];
+        for (let i = 0; i < trajectory.length; i += 5) {
+          const m = L.circleMarker(trajectory[i], {
+            radius: 3,
+            color: '#f59e0b',
+            fillColor: '#f59e0b',
+            fillOpacity: 0.8,
+            weight: 0,
+          }).addTo(map);
+          breadcrumbMarkers.push(m);
+        }
+
+        // Current location marker
+        const latest = trajectory[trajectory.length - 1];
+        if (currentMarker) map.removeLayer(currentMarker);
+        const markerClass = session.status === 'ESCALATED' ? 'danger'
+          : session.status === 'WARNING' ? 'warning' : '';
+        currentMarker = L.marker(latest, {
+          icon: L.divIcon({
+            className: '',
+            html: `<div class="user-marker-pulse ${markerClass}"></div>`,
+            iconSize: [16, 16],
+            iconAnchor: [8, 8],
+          }),
+          zIndexOffset: 1000,
+        }).addTo(map);
+      }
+
+      // Anomaly markers
+      const anomalies = session.anomalies || [];
+      if (anomalies.length > anomalyMarkers.length) {
+        for (let i = anomalyMarkers.length; i < anomalies.length; i++) {
+          const a = anomalies[i];
+          const m = L.circleMarker([a.lat, a.lng], {
+            radius: 8,
+            color: '#ef4444',
+            fillColor: '#ef4444',
+            fillOpacity: 0.3,
+            weight: 2,
+          }).bindPopup(`<b>${a.reason}</b>`).addTo(map);
+          anomalyMarkers.push(m);
+        }
+      }
+
+      // Fit bounds on first load
+      if (isFirstLoad && (waypoints.length > 0 || trajectory.length > 0)) {
+        const allPoints = [...waypoints, ...trajectory];
+        if (allPoints.length > 0) {
+          map.fitBounds(L.latLngBounds(allPoints), { padding: [40, 40] });
+        }
+        isFirstLoad = false;
+      }
+
+      // Anomaly section
+      if (anomalies.length > 0) {
+        document.getElementById('anomalySection').classList.remove('hidden');
+        const anomalyList = document.getElementById('anomalyList');
+        anomalyList.innerHTML = anomalies.map(a => `
+          <div class="timeline-item">
+            <span class="timeline-time">${new Date(a.timestamp * 1000).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}</span>
+            <span>${a.reason}</span>
+          </div>
+        `).join('');
+      }
+
+      // Dossier
+      const dossier = session.dossier;
+      if (dossier) {
+        document.getElementById('dossierSection').classList.remove('hidden');
+        document.getElementById('dossierLevel').textContent = dossier.incident_level || '—';
+        document.getElementById('dossierSummary').textContent = dossier.brief_summary || '—';
+        document.getElementById('dossierVehicleSummary').textContent = dossier.vehicle_summary || '—';
+        document.getElementById('dossierLocationDesc').textContent = dossier.last_known_location_description || '—';
+        document.getElementById('dossierAction').textContent = dossier.recommended_responder_action || '—';
+
+        // Timeline
+        const timeline = dossier.timeline_summary || [];
+        if (timeline.length > 0) {
+          document.getElementById('timelineSection').classList.remove('hidden');
+          document.getElementById('timelineList').innerHTML = timeline.map(t => `
+            <div class="timeline-item">${t}</div>
+          `).join('');
+        }
+      }
+    }
+  </script>
+
+</body>
+</html>

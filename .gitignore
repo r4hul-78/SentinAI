@@ -1,0 +1,6 @@
+SentinAI_Agent_Files
+sentinai/venv
+sentinai/.env
+sentinai/__pycache__
+sentinai/services/__pycache__
+__pycache__
